@@ -29,8 +29,10 @@ public class RaceManager : MonoBehaviour
     private float _treeTimer;
     private float _greenTime;
     private float _launchInputTime;
+    private int _lastTreeLightsLit;
     private BestTimeStore _bestTime;
     private TuningSetup _tuning;
+    private DragRacingAudio _audio;
 
     /// <summary>Where the car stages. Falls back to the world origin when no start marker is assigned.</summary>
     public Vector3 StartPosition => startLine != null ? startLine.position : Vector3.zero;
@@ -50,6 +52,7 @@ public class RaceManager : MonoBehaviour
         if (GetComponent<DragStripBuilder>() == null) gameObject.AddComponent<DragStripBuilder>();
         if (GetComponent<DragRacingHud>() == null) gameObject.AddComponent<DragRacingHud>();
         if (GetComponent<DragRacingInput>() == null) gameObject.AddComponent<DragRacingInput>();
+        _audio = GetComponent<DragRacingAudio>() ?? gameObject.AddComponent<DragRacingAudio>();
     }
 
     private void Start()
@@ -71,6 +74,7 @@ public class RaceManager : MonoBehaviour
         reactionTime = 0f;
         won = false;
         treeLightsLit = 0;
+        _lastTreeLightsLit = 0;
         _treeTimer = 0f;
         _launchInputTime = 0f;
         state = RaceState.Staging;
@@ -86,6 +90,7 @@ public class RaceManager : MonoBehaviour
                 // Launched before green: red light, false start.
                 state = RaceState.FalseStart;
                 car.canDrive = false;
+                if (_audio != null) _audio.PlayFalseStart();
                 return;
             }
             if (state == RaceState.Running && _launchInputTime <= 0f)
@@ -116,11 +121,17 @@ public class RaceManager : MonoBehaviour
             case RaceState.Tree:
                 _treeTimer += Time.deltaTime;
                 treeLightsLit = Mathf.Min(3, 1 + (int)(_treeTimer / treeStepSeconds));
+                if (treeLightsLit > _lastTreeLightsLit)
+                {
+                    _lastTreeLightsLit = treeLightsLit;
+                    if (_audio != null) _audio.PlayTreeBeep();
+                }
                 if (_treeTimer >= treeStepSeconds * 3f)
                 {
                     state = RaceState.Running;
                     _greenTime = Time.time;
                     _launchInputTime = 0f;
+                    if (_audio != null) _audio.PlayGreen();
                     car.Launch(_tuning.LaunchRpm);
                 }
                 break;
@@ -144,6 +155,7 @@ public class RaceManager : MonoBehaviour
         state = RaceState.Finished;
         car.canDrive = false;
         won = elapsedTime <= targetTimeSeconds;
+        if (_audio != null) _audio.PlayFinish(won);
         // Record the tuning that set the best time, so the results screen
         // can show what the best run was launched with.
         _bestTime.RecordIfBest(elapsedTime, _tuning.Describe());

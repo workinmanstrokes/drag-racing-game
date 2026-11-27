@@ -19,6 +19,11 @@ No car roster, shop or multiplayer until this loop works.
 - Instant restart after a run — no menu reload.
 - A target time to beat, with a win/lose result and a persisted best time.
 - One tuning variable: launch RPM, adjustable before a run.
+- A visible 3D Christmas tree beside the start line — three amber lights and
+  a green light that follow the race state in the scene, not just in the HUD.
+- Procedural audio, no audio assets shipped: tree beeps, a green beep, a
+  false-start buzz, a finish note, and an engine tone that follows RPM
+  (`Assets/Scripts/DragRacingAudio.cs`).
 
 ## Unity version
 
@@ -33,9 +38,10 @@ No car roster, shop or multiplayer until this loop works.
 
 1. Open the project in Unity 2022.3 LTS.
 2. Open `Assets/Scenes/DragStrip.unity`.
-3. Press Play. The strip, start/finish lines, car body and HUD are built at
-   runtime (`Assets/Scripts/DragStripBuilder.cs`,
-   `Assets/Scripts/DragRacingHud.cs`), so there is nothing to place by hand.
+3. Press Play. The strip, start/finish lines, car body, Christmas tree, HUD
+   and audio are built at runtime (`Assets/Scripts/DragStripBuilder.cs`,
+   `Assets/Scripts/DragRacingHud.cs`, `Assets/Scripts/DragRacingAudio.cs`),
+   so there is nothing to place by hand.
 4. Wait for the Christmas tree, launch on green, hold Space to
    accelerate, press E to shift up, cross the finish line.
 5. Press R at any time for an instant restart — including after a false
@@ -68,6 +74,11 @@ Do not change these bindings without updating this README and the
    Architecture: **x86_64**.
 3. Build to `Builds/Windows/DragRacingGame.exe` and run it.
 
+The full release / test path — build steps, the 30-second video, the
+acceptance checklist and the results table — is in
+`BUILD-AND-TEST.md`. Nothing there is claimed as done until a real run on
+a Windows PC fills it in.
+
 ## Tuning: launch RPM
 
 One tuning variable, `TuningSetup.launchRpm` (1,500–7,500 RPM, default
@@ -88,6 +99,12 @@ Test its effect on elapsed time — fill this in from real runs:
 
 - Straight-strip scene with start line, Christmas tree and finish line,
   built visibly at runtime (placeholder primitive art).
+- Visible 3D Christmas tree beside the start line: three amber lights and a
+  green light that light in step with the race state
+  (`Assets/Scripts/DragStripBuilder.cs`).
+- Procedural audio: tree beeps, green beep, false-start buzz, finish note
+  and an RPM-following engine tone, synthesized at runtime with no audio
+  assets (`Assets/Scripts/DragRacingAudio.cs`).
 - Car accelerate / shift-up / RPM / speed HUD
   (`Assets/Scripts/CarController.cs`, `Assets/Scripts/DragRacingHud.cs`).
 - Christmas-tree sequence, elapsed-time and reaction-time timing, false-start
@@ -109,6 +126,7 @@ Test its effect on elapsed time — fill this in from real runs:
   (no README shipped with it) — confirm before a release build.
 - No 30-second gameplay video captured yet, and no verified Windows PC build
   produced from this update yet — both still need Unity on a Windows PC.
+  The steps and acceptance checklist for both are in `BUILD-AND-TEST.md`.
 - No ghost rival — the repeat-run opponent is a fixed target time only
   (default 12.5 s, `RaceManager.targetTimeSeconds`).
 - Placeholder art only: the strip and car are runtime primitives, not
@@ -137,3 +155,13 @@ wired to the game, a HUD and results screen show the run, and the strip
 and car are visible — so the smallest drivable proof can now be played,
 not just read. The video and Windows build are still outstanding and are
 listed above, not claimed.
+
+Second round (VEX suggestions 283–293, same 1.2/10 score): the launch
+lights are now visible in the scene as a 3D Christmas tree instead of HUD
+text only, the game has sound for the first time (procedural tree beeps,
+green beep, false-start buzz, finish note, RPM engine tone — no audio
+assets needed), and the release/test path is written down in
+`BUILD-AND-TEST.md` with a scope freeze: no roster, shop or multiplayer
+until the acceptance checklist passes on a real Windows build. The video
+and build themselves are still outstanding — this round writes the path to
+prove the loop, it does not claim the proof.

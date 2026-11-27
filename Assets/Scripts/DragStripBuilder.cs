@@ -8,11 +8,18 @@ using UnityEngine;
 /// has start/finish markers or a car mesh, those are left alone.
 /// The art is placeholder primitives on purpose — real car/strip art comes
 /// after the driving loop is proven, not before.
+/// Also builds a visible 3D Christmas tree beside the start line (three
+/// amber lights and one green light) whose lights follow the RaceManager
+/// state, so the launch sequence is visible in the scene, not just in the
+/// HUD text.
 /// </summary>
 public class DragStripBuilder : MonoBehaviour
 {
     public RaceManager raceManager;
     public CarController car;
+
+    private Material[] _treeAmberMaterials;
+    private Material _treeGreenMaterial;
 
     private void Awake()
     {
@@ -32,6 +39,60 @@ public class DragStripBuilder : MonoBehaviour
         BuildCarBody();
         if (raceManager.startLine == null) raceManager.startLine = Marker("StartLine", new Vector3(start.x, 0f, start.z), Color.white);
         if (raceManager.finishLine == null) raceManager.finishLine = Marker("FinishLine", new Vector3(start.x, 0f, start.z + length), new Color(1f, 0.55f, 0.1f));
+
+        BuildChristmasTree(start);
+    }
+
+    private void Update()
+    {
+        if (raceManager == null || _treeAmberMaterials == null || _treeGreenMaterial == null) return;
+
+        var state = raceManager.state;
+        for (int i = 0; i < _treeAmberMaterials.Length; i++)
+        {
+            bool lit = (state == RaceManager.RaceState.Tree || state == RaceManager.RaceState.Running)
+                       && raceManager.treeLightsLit > i;
+            SetLight(_treeAmberMaterials[i], lit ? new Color(1f, 0.75f, 0f) : Color.gray);
+        }
+
+        Color green = Color.gray;
+        if (state == RaceManager.RaceState.Running) green = Color.green;
+        else if (state == RaceManager.RaceState.FalseStart) green = Color.red;
+        SetLight(_treeGreenMaterial, green);
+    }
+
+    private void BuildChristmasTree(Vector3 start)
+    {
+        // Pole beside the start line, off the strip so the car never hits it.
+        float x = start.x + 7f;
+        float z = start.z;
+        Box("ChristmasTreePole", new Vector3(0.25f, 3.4f, 0.25f), new Vector3(x, 1.7f, z), new Color(0.2f, 0.2f, 0.2f));
+
+        _treeAmberMaterials = new Material[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var light = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            light.name = $"TreeLight{i + 1} (amber)";
+            light.transform.position = new Vector3(x, 3f - i * 0.7f, z + 0.2f);
+            light.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
+            _treeAmberMaterials[i] = light.GetComponent<Renderer>().material;
+            SetLight(_treeAmberMaterials[i], Color.gray);
+        }
+
+        var green = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        green.name = "TreeLightGreen";
+        green.transform.position = new Vector3(x, 0.8f, z + 0.2f);
+        green.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+        _treeGreenMaterial = green.GetComponent<Renderer>().material;
+        SetLight(_treeGreenMaterial, Color.gray);
+    }
+
+    private static void SetLight(Material material, Color color)
+    {
+        if (material == null) return;
+        material.color = color;
+        material.EnableKeyword("_EMISSION");
+        material.SetColor("_EMISSION", color);
     }
 
     private void BuildCarBody()
