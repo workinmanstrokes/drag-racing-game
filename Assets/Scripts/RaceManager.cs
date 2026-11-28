@@ -4,6 +4,13 @@ using UnityEngine;
 /// Owns the run: Christmas-tree sequence, launch, timing, false start,
 /// finish, win/lose vs the target time, and instant restart.
 /// Attach to the DragStrip root object next to CarController.
+///
+/// Replay loop (VEX suggestion 796): a finished run records the result in
+/// BestTimeStore (best time, top-5 records, win streak) and the results
+/// screen offers an instant rematch with R — the hook that brings a player
+/// back is beating their own best, their top-5 list, or their streak, not
+/// a new car or track. See SCOPE.md for what is frozen until this slice
+/// is playable and re-tested (VEX suggestion 795).
 /// </summary>
 public class RaceManager : MonoBehaviour
 {
@@ -16,7 +23,7 @@ public class RaceManager : MonoBehaviour
 
     [Header("Run setup")]
     public float stripLengthMeters = 402.336f; // quarter mile
-    public float targetTimeSeconds = 12.5f;    // target time to beat (Club tier fallback; ReplayHook owns the active target)
+    public float targetTimeSeconds = 12.5f;    // target time to beat
     public float treeStepSeconds = 0.5f;       // time between tree lights
 
     [Header("State (read-only in play)")]
@@ -33,22 +40,12 @@ public class RaceManager : MonoBehaviour
     private BestTimeStore _bestTime;
     private TuningSetup _tuning;
     private DragRacingAudio _audio;
-    private ReplayHook _replayHook;
 
     /// <summary>Where the car stages. Falls back to the world origin when no start marker is assigned.</summary>
     public Vector3 StartPosition => startLine != null ? startLine.position : Vector3.zero;
 
     /// <summary>Finish-line Z. Falls back to start + strip length when no finish marker is assigned.</summary>
     public float FinishZ => finishLine != null ? finishLine.position.z : StartPosition.z + stripLengthMeters;
-
-    /// <summary>
-    /// The target time for this run: the current rival's target from
-    /// ReplayHook when it is present, otherwise the Inspector fallback.
-    /// </summary>
-    public float ActiveTargetTime => _replayHook != null ? _replayHook.CurrentTargetTime : targetTimeSeconds;
-
-    /// <summary>The rival for this run, or empty when no ReplayHook is present.</summary>
-    public string ActiveRivalName => _replayHook != null ? _replayHook.RivalName : string.Empty;
 
     private void Awake()
     {
@@ -59,7 +56,6 @@ public class RaceManager : MonoBehaviour
         if (car == null) car = GetComponent<CarController>();
         _bestTime = GetComponent<BestTimeStore>() ?? gameObject.AddComponent<BestTimeStore>();
         _tuning = GetComponent<TuningSetup>() ?? gameObject.AddComponent<TuningSetup>();
-        _replayHook = GetComponent<ReplayHook>() ?? gameObject.AddComponent<ReplayHook>();
         if (GetComponent<DragStripBuilder>() == null) gameObject.AddComponent<DragStripBuilder>();
         if (GetComponent<DragRacingHud>() == null) gameObject.AddComponent<DragRacingHud>();
         if (GetComponent<DragRacingInput>() == null) gameObject.AddComponent<DragRacingInput>();
@@ -165,14 +161,11 @@ public class RaceManager : MonoBehaviour
     {
         state = RaceState.Finished;
         car.canDrive = false;
-        won = elapsedTime <= ActiveTargetTime;
+        won = elapsedTime <= targetTimeSeconds;
         if (_audio != null) _audio.PlayFinish(won);
-        // Record the tuning that set the best time, so the results screen
-        // can show what the best run was launched with.
-        _bestTime.RecordIfBest(elapsedTime, _tuning.Describe());
-        // Replay hook (VEX suggestion 796): streak, per-difficulty record
-        // and last-5 history, so the results screen gives a reason to
-        // press R and rematch the same rival.
-        if (_replayHook != null) _replayHook.RecordRun(elapsedTime, won);
+        // Replay hook: record the run (best time, top-5 records, win
+        // streak) with the tuning that set it, so the results screen can
+        // show what to beat next time and R starts an instant rematch.
+        _bestTime.RecordRun(elapsedTime, won, _tuning.Describe());
     }
 }

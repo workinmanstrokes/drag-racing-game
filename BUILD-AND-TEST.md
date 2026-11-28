@@ -5,21 +5,17 @@ verified Windows PC build and a 30-second gameplay video, and what has to
 pass before the next feature is allowed in. Nothing in this file is claimed
 as done — fill the results table in from a real run on a Windows PC.
 
-## Scope freeze (VEX suggestion 795)
+## Scope freeze
 
-Until every check in the acceptance checklist passes on a real build,
-do not add a car roster, shop, upgrades beyond launch RPM, unlocks, extra
-tracks, a ghost car, or multiplayer. Those are the scope-creep items VEX
-flagged; the core loop has to drive first, before the game gets bigger.
-
-The freeze lifts only when **both** of these are true:
-
-1. Every acceptance check below passes on a real Windows build (fill in
-   the results table from that run).
-2. A fresh Game Test Lab re-test confirms the slice is playable.
-
-Only then is the next feature planned — and it is planned as one small
-slice at a time, re-tested the same way, not as a batch of new systems.
+Until every check in the acceptance checklist passes on a real build, do
+not add a car roster, shop, upgrades beyond launch RPM, or multiplayer.
+Those are the scope-creep items VEX flagged; the core loop has to drive
+first, before the game gets bigger. The full freeze — what is in scope,
+what is out, and the re-test gate — is in `SCOPE.md`: nothing new is
+planned until the checklist passes on a real Windows build, the video
+shows the loop including the results screen with records and streak and
+an instant rematch, and the Game Test Lab re-tests the slice. Only then
+may the next feature be planned, one small addition at a time.
 
 ## 1. Windows PC build
 
@@ -43,7 +39,8 @@ Win + Alt + R, or OBS):
 2. Wait for the tree, launch on green, hold Space, shift with E at least
    once, cross the finish line.
 3. Show the results screen (elapsed time, reaction time, win/lose, best
-   time), then press R for an instant restart.
+   time, top-5 records and win streak), then press R for an instant
+   restart and stage a rematch.
 4. Save the clip and note the build it came from in the results table
    below (or link it here once it exists).
 
@@ -61,14 +58,13 @@ Win + Alt + R, or OBS):
 | 8 | Change launch RPM, run again | Elapsed time changes; best time records the tuning that set it |
 | 9 | Quit and reopen the game | Best time is still shown (persisted on-device) |
 | 10 | Windows build from section 1 | `DragRacingGame.exe` runs the same loop as the editor |
-| 11 | Finish a run, press R | Instant rematch: same rival, same target, streak and records shown |
-| 12 | Change difficulty tier, run, quit, reopen | Rival name and target change with the tier; best time per difficulty persists |
-| 13 | Scope gate | No roster, shop, unlocks, extra tracks, ghost car or multiplayer in the build |
+| 11 | Finish a run, press R on the results screen | Instant rematch stages again; results showed top-5 records, win streak and your best time as the time to beat |
+| 12 | Quit and reopen the game after several runs | Top-5 records and win streak are still shown (persisted on-device); a loss resets the streak to 0 |
 
 ## 4. Results
 
 Fill in from real runs — do not copy the target time here as a result.
 
-| Date | Unity version | Build | Difficulty / Rival | Launch RPM | Elapsed | Reaction | Win / Lose | Notes |
-| ---- | ------------- | ----- | ------------------ | ---------- | ------- | -------- | ---------- | ----- |
-| | | | | | | | | |
+| Date | Unity version | Build | Launch RPM | Elapsed | Reaction | Win / Lose | Notes |
+| ---- | ------------- | ----- | ---------- | ------- | -------- | ---------- | ----- |
+| | | | | | | | |
