@@ -5,12 +5,21 @@ verified Windows PC build and a 30-second gameplay video, and what has to
 pass before the next feature is allowed in. Nothing in this file is claimed
 as done — fill the results table in from a real run on a Windows PC.
 
-## Scope freeze
+## Scope freeze (VEX suggestion 795)
 
-Until every check in the acceptance checklist passes on a real build, do
-not add a car roster, shop, upgrades beyond launch RPM, or multiplayer.
-Those are the scope-creep items VEX flagged; the core loop has to drive
-first, before the game gets bigger.
+Until every check in the acceptance checklist passes on a real build,
+do not add a car roster, shop, upgrades beyond launch RPM, unlocks, extra
+tracks, a ghost car, or multiplayer. Those are the scope-creep items VEX
+flagged; the core loop has to drive first, before the game gets bigger.
+
+The freeze lifts only when **both** of these are true:
+
+1. Every acceptance check below passes on a real Windows build (fill in
+   the results table from that run).
+2. A fresh Game Test Lab re-test confirms the slice is playable.
+
+Only then is the next feature planned — and it is planned as one small
+slice at a time, re-tested the same way, not as a batch of new systems.
 
 ## 1. Windows PC build
 
@@ -52,11 +61,14 @@ Win + Alt + R, or OBS):
 | 8 | Change launch RPM, run again | Elapsed time changes; best time records the tuning that set it |
 | 9 | Quit and reopen the game | Best time is still shown (persisted on-device) |
 | 10 | Windows build from section 1 | `DragRacingGame.exe` runs the same loop as the editor |
+| 11 | Finish a run, press R | Instant rematch: same rival, same target, streak and records shown |
+| 12 | Change difficulty tier, run, quit, reopen | Rival name and target change with the tier; best time per difficulty persists |
+| 13 | Scope gate | No roster, shop, unlocks, extra tracks, ghost car or multiplayer in the build |
 
 ## 4. Results
 
 Fill in from real runs — do not copy the target time here as a result.
 
-| Date | Unity version | Build | Launch RPM | Elapsed | Reaction | Win / Lose | Notes |
-| ---- | ------------- | ----- | ---------- | ------- | -------- | ---------- | ----- |
-| | | | | | | | |
+| Date | Unity version | Build | Difficulty / Rival | Launch RPM | Elapsed | Reaction | Win / Lose | Notes |
+| ---- | ------------- | ----- | ------------------ | ---------- | ------- | -------- | ---------- | ----- |
+| | | | | | | | | |

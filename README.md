@@ -17,13 +17,23 @@ No car roster, shop or multiplayer until this loop works.
 - One car: hold to accelerate, shift up manually, watch RPM and speed.
 - Finish line with elapsed time, reaction time and false-start (red-light) handling.
 - Instant restart after a run — no menu reload.
-- A target time to beat, with a win/lose result and a persisted best time.
+- A named rival to beat at three difficulty tiers, with a win/lose result, a
+  win streak, a best time per difficulty and a last-5 run history — press R
+  after a run to rematch the same rival at the same target.
 - One tuning variable: launch RPM, adjustable before a run.
 - A visible 3D Christmas tree beside the start line — three amber lights and
   a green light that follow the race state in the scene, not just in the HUD.
 - Procedural audio, no audio assets shipped: tree beeps, a green beep, a
   false-start buzz, a finish note, and an engine tone that follows RPM
   (`Assets/Scripts/DragRacingAudio.cs`).
+
+## Scope freeze
+
+Until the acceptance checklist in `BUILD-AND-TEST.md` passes on a real
+Windows build **and** a fresh Game Test Lab re-test confirms the slice is
+playable, no new feature is planned or added: no car roster, shop, upgrades
+beyond launch RPM, unlocks, extra tracks, ghost car or multiplayer. Only
+then is the next feature planned. See `BUILD-AND-TEST.md` for the gate.
 
 ## Unity version
 
@@ -95,6 +105,30 @@ Test its effect on elapsed time — fill this in from real runs:
 | 3,500 | | | |
 | 7,500 | | | |
 
+## Replay hook: rivals, difficulty, records
+
+The reason to run again (`Assets/Scripts/ReplayHook.cs`, wired in by
+`RaceManager` and shown by `DragRacingHud`):
+
+| Difficulty | Rival | Target time |
+| ---------- | ----- | ----------- |
+| Rookie | Marty | 13.500 s |
+| Club | Dana | 12.500 s |
+| Pro | Vex | 11.500 s |
+
+- Pick the tier before a run on the DragStrip object's ReplayHook
+  component (`SetDifficulty` / `NextDifficulty`); the choice is persisted
+  on-device. The frozen Input System map is unchanged — no new binding
+  was added for it.
+- Every finished run records totals, a win streak (and best streak), a best
+  time for that difficulty, and the last 5 elapsed times. All of it is
+  shown on the strip and the results screen.
+- After a run, press R to rematch: instant restart against the same rival
+  at the same target — no menu reload.
+- Deliberately not included: unlocks, a recorded ghost car, a car roster,
+  a shop or multiplayer. Those stay frozen until the scope gate above
+  lifts.
+
 ## Works
 
 - Straight-strip scene with start line, Christmas tree and finish line,
@@ -116,6 +150,10 @@ Test its effect on elapsed time — fill this in from real runs:
   screen, with the tuning that set it
   (`Assets/Scripts/BestTimeStore.cs`).
 - Launch-RPM tuning applied before a run (`Assets/Scripts/TuningSetup.cs`).
+- Replay hook: three named rivals (Marty / Dana / Vex) at three difficulty
+  tiers, win streak + best streak, best time per difficulty, last-5 run
+  history and an instant rematch loop — press R after a run to race the
+  same rival again (`Assets/Scripts/ReplayHook.cs`).
 - No crash on Play when start/finish markers are unassigned: the car, start
   and finish fall back to the car on the same object, the origin, and
   start + strip length.
@@ -127,12 +165,13 @@ Test its effect on elapsed time — fill this in from real runs:
 - No 30-second gameplay video captured yet, and no verified Windows PC build
   produced from this update yet — both still need Unity on a Windows PC.
   The steps and acceptance checklist for both are in `BUILD-AND-TEST.md`.
-- No ghost rival — the repeat-run opponent is a fixed target time only
-  (default 12.5 s, `RaceManager.targetTimeSeconds`).
+- No recorded ghost rival — the repeat-run opponent is a named rival with a
+  fixed target time per difficulty (default Club / Dana, 12.5 s,
+  `ReplayHook.CurrentTargetTime`).
 - Placeholder art only: the strip and car are runtime primitives, not
   finished models.
-- No car roster, shop or multiplayer (deliberately out of scope until the
-  core loop works).
+- No car roster, shop, unlocks, extra tracks, ghost car or multiplayer
+  (deliberately out of scope until the core loop works — see Scope freeze).
 
 ## Milestones
 
@@ -165,3 +204,11 @@ assets needed), and the release/test path is written down in
 until the acceptance checklist passes on a real Windows build. The video
 and build themselves are still outstanding — this round writes the path to
 prove the loop, it does not claim the proof.
+
+Third round (VEX 1/10, suggestions 795–796): the scope freeze is now a
+hard gate — the checklist must pass on a real Windows build and a fresh
+Lab re-test must confirm the slice is playable before any next feature is
+planned — and the game has a replay hook: three named rivals at three
+difficulty tiers, a win streak, a best time per difficulty, a last-5 run
+history and an instant rematch loop, all from the frozen slice's own
+pieces. The video and build are still outstanding, not claimed.
