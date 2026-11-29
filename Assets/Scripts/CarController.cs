@@ -12,9 +12,7 @@ public class CarController : MonoBehaviour
     public float maxRpm = 8000f;
     public float redlineRpm = 7500f;
     public float idleRpm = 1200f;
-    public float rpmGainPerSecond = 4200f;
-    public float rpmDropOnShift = 2600f;
-
+    
     [Header("Gears")]
     public int gearCount = 5;
     public float[] gearRatios = { 3.4f, 2.3f, 1.7f, 1.3f, 1.0f };
@@ -38,6 +36,7 @@ public class CarController : MonoBehaviour
                         | RigidbodyConstraints.FreezeRotationZ
                         | RigidbodyConstraints.FreezePositionX;
         rpm = idleRpm;
+        _rb.mass = 1200f;
     }
 
     /// <summary>Called by RaceManager at the green light.</summary>
@@ -53,7 +52,7 @@ public class CarController : MonoBehaviour
     {
         transform.position = startPosition;
         transform.rotation = Quaternion.identity;
-        _rb.linearVelocity = Vector3.zero;
+        _rb.velocity = Vector3.zero;
         _rb.angularVelocity = Vector3.zero;
         rpm = idleRpm;
         gear = 1;
@@ -72,29 +71,47 @@ public class CarController : MonoBehaviour
     {
         if (!canDrive || gear >= gearCount) return;
         gear++;
-        rpm = Mathf.Max(idleRpm, rpm - rpmDropOnShift);
+    }
+
+    private float TopSpeedForGear(int g)
+    {
+        return (redlineRpm / 60f) * (2f * Mathf.PI * wheelRadius) / (gearRatios[g - 1] * finalDrive);
     }
 
     private void FixedUpdate()
     {
         if (!canDrive) return;
 
+        // RPM follows road speed in the current gear (like a real car):
+        // computed every physics step, accelerating or coasting, so the
+        // HUD rpm always matches the speed. Launch revs slew down to the
+        // derived value as the car moves off (clutch bite).
+        float derivedRpm = Mathf.Clamp((speedKmh / 3.6f) / TopSpeedForGear(gear) * redlineRpm, idleRpm, maxRpm);
+        if (rpm < derivedRpm) rpm = Mathf.Min(derivedRpm, rpm + 8000f * Time.fixedDeltaTime);
+        else rpm = Mathf.Max(derivedRpm, rpm - 8000f * Time.fixedDeltaTime);
+
         if (accelerating)
         {
-            rpm = Mathf.Min(maxRpm, rpm + rpmGainPerSecond * Time.fixedDeltaTime);
             float engineForce = (rpm / maxRpm) * gearRatios[gear - 1] * finalDrive * 1400f;
             _rb.AddForce(transform.forward * engineForce, ForceMode.Force);
         }
         else
         {
-            rpm = Mathf.Max(idleRpm, rpm - rpmGainPerSecond * 0.5f * Time.fixedDeltaTime);
+            if (_rb.velocity.magnitude > 0.01f)
+            {
+                _rb.velocity = _rb.velocity.normalized * Mathf.Max(0f, _rb.velocity.magnitude - 3f * Time.fixedDeltaTime);
+            }
+            else
+            {
+                _rb.velocity = Vector3.zero;
+            }
         }
 
         // Simple drag so top speed is bounded per gear.
-        float topSpeed = 28f + gear * 14f; // m/s, grows with gear
-        if (_rb.linearVelocity.magnitude > topSpeed)
-            _rb.linearVelocity = _rb.linearVelocity.normalized * topSpeed;
+        float topSpeed = TopSpeedForGear(gear);
+        if (_rb.velocity.magnitude > topSpeed)
+            _rb.velocity = _rb.velocity.normalized * topSpeed;
 
-        speedKmh = _rb.linearVelocity.magnitude * 3.6f;
+        speedKmh = _rb.velocity.magnitude * 3.6f;
     }
 }

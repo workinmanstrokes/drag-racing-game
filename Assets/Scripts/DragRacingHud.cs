@@ -76,7 +76,7 @@ public class DragRacingHud : MonoBehaviour
         string reaction = raceManager.reactionTime > 0f ? raceManager.reactionTime.ToString("0.000") + "s" : "--.---";
         hudText.text = $"RPM {car.rpm:0}   Gear {car.gear}   {car.speedKmh:0} km/h\nTime {raceManager.elapsedTime:0.000}s   Reaction {reaction}";
 
-        statusText.text = $"Target {raceManager.targetTimeSeconds:0.000}s — beat it to win\nHold SPACE to accelerate — E to shift — R to restart";
+        statusText.text = $"Target {raceManager.targetTimeSeconds:0.000}s — beat it to win\nHold SPACE to accelerate — E to shift — R to restart — UP/DOWN tunes launch RPM";
         if (tuning != null) tuningText.text = tuning.Describe();
         if (bestTime != null)
         {

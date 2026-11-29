@@ -49,7 +49,8 @@ Test Lab re-tests the slice.
    `Assets/Scripts/DragRacingHud.cs`, `Assets/Scripts/DragRacingAudio.cs`),
    so there is nothing to place by hand.
 4. Wait for the Christmas tree, launch on green, hold Space to
-   accelerate, press E to shift up, cross the finish line.
+   accelerate, press E to shift up, cross the finish line. Press UP / DOWN
+   before a run to change the launch RPM and feel it in the elapsed time.
 5. Press R at any time for an instant restart — including after a false
    start or a finished run.
 
@@ -69,6 +70,8 @@ Defined in `Assets/InputActions/DragRacing.inputactions`, wired to
 | Launch / Accelerate (hold) | Space (keyboard), Right Trigger (gamepad) |
 | Shift Up | E (keyboard), Right Bumper / RB (gamepad) |
 | Restart (instant) | R (keyboard), Y / Triangle (gamepad) |
+| Launch RPM +250 | Up Arrow (keyboard), D-pad Up (gamepad) |
+| Launch RPM −250 | Down Arrow (keyboard), D-pad Down (gamepad) |
 
 Do not change these bindings without updating this README and the
 `.inputactions` asset together.
@@ -89,9 +92,10 @@ a Windows PC fills it in.
 
 One tuning variable, `TuningSetup.launchRpm` (1,500–7,500 RPM, default
 3,500). It sets the RPM the car leaves the line with — a higher launch RPM
-launches harder. Change it on the DragStrip object's TuningSetup component
-before a run; the HUD shows it, and the best time records the tuning that
-set it (`BestTimeStore`).
+launches harder. Change it in-game with UP / DOWN arrows (250 RPM per press,
+also on the gamepad D-pad); the HUD shows it, and the best time records the
+tuning that set it (`BestTimeStore`). Changing it mid-run only affects the
+next run — the launch RPM is captured at the green light.
 
 Test its effect on elapsed time — fill this in from real runs:
 
@@ -145,7 +149,14 @@ core slice is playable and re-tested.
   names your best time as the time to beat
   (`Assets/Scripts/BestTimeStore.cs`, `Assets/Scripts/RaceManager.cs`,
   `Assets/Scripts/DragRacingHud.cs`).
-- Launch-RPM tuning applied before a run (`Assets/Scripts/TuningSetup.cs`).
+- Launch-RPM tuning applied before a run (`Assets/Scripts/TuningSetup.cs`),
+  changeable in-game with UP / DOWN (`Assets/Scripts/DragRacingInput.cs`).
+- Chase camera, directional light and audio listener built at runtime
+  (`Assets/Scripts/DragStripBuilder.cs`) — the shipped scene has no camera,
+  so Play shows the strip from behind the car with no editor setup.
+- RPM follows road speed in the current gear (`Assets/Scripts/CarController.cs`,
+  1,200 kg car): you must shift to go faster — never shifting caps the car
+  at 1st-gear speed — and a higher launch RPM launches harder.
 - No crash on Play when start/finish markers are unassigned: the car, start
   and finish fall back to the car on the same object, the origin, and
   start + strip length.

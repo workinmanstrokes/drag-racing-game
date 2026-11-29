@@ -2,8 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Wires the frozen Input System map to RaceManager: Accelerate (hold),
-/// ShiftUp and Restart. This is the piece the shipped skeleton was missing —
+/// Wires the frozen Input System map to RaceManager: Accelerate (hold), ShiftUp, Restart and TuneUp/TuneDown. This is the piece the shipped skeleton was missing —
 /// the DragRacing.inputactions asset existed, but nothing ever read it, so
 /// no key or button could drive the car.
 ///
@@ -22,14 +21,19 @@ public class DragRacingInput : MonoBehaviour
 
     public RaceManager raceManager;
 
+    public TuningSetup tuning;
+
     private InputActionMap _map;
     private InputAction _accelerate;
     private InputAction _shiftUp;
     private InputAction _restart;
+    private InputAction _tuneUp;
+    private InputAction _tuneDown;
 
     private void Awake()
     {
         if (raceManager == null) raceManager = GetComponent<RaceManager>();
+        if (tuning == null) tuning = GetComponent<TuningSetup>();
         if (actions == null)
         {
             actions = BuildFallbackMap();
@@ -49,15 +53,19 @@ public class DragRacingInput : MonoBehaviour
         _accelerate = _map.FindAction("Accelerate");
         _shiftUp = _map.FindAction("ShiftUp");
         _restart = _map.FindAction("Restart");
-        if (_accelerate == null || _shiftUp == null || _restart == null)
+        _tuneUp = _map.FindAction("TuneUp");
+        _tuneDown = _map.FindAction("TuneDown");
+        if (_accelerate == null || _shiftUp == null || _restart == null || _tuneUp == null || _tuneDown == null)
         {
-            Debug.LogError("[DragRacingInput] Driving map is missing Accelerate, ShiftUp or Restart.");
+            Debug.LogError("[DragRacingInput] Driving map is missing Accelerate, ShiftUp, Restart, TuneUp or TuneDown.");
             return;
         }
         _accelerate.performed += OnAcceleratePerformed;
         _accelerate.canceled += OnAccelerateCanceled;
         _shiftUp.performed += OnShiftUpPerformed;
         _restart.performed += OnRestartPerformed;
+        _tuneUp.performed += OnTuneUpPerformed;
+        _tuneDown.performed += OnTuneDownPerformed;
         _map.Enable();
     }
 
@@ -70,6 +78,8 @@ public class DragRacingInput : MonoBehaviour
         }
         if (_shiftUp != null) _shiftUp.performed -= OnShiftUpPerformed;
         if (_restart != null) _restart.performed -= OnRestartPerformed;
+        if (_tuneUp != null) _tuneUp.performed -= OnTuneUpPerformed;
+        if (_tuneDown != null) _tuneDown.performed -= OnTuneDownPerformed;
         if (_map != null) _map.Disable();
     }
 
@@ -77,6 +87,8 @@ public class DragRacingInput : MonoBehaviour
     private void OnAccelerateCanceled(InputAction.CallbackContext ctx) => raceManager.OnAccelerate(0f);
     private void OnShiftUpPerformed(InputAction.CallbackContext ctx) => raceManager.OnShiftUp();
     private void OnRestartPerformed(InputAction.CallbackContext ctx) => raceManager.OnRestart();
+    private void OnTuneUpPerformed(InputAction.CallbackContext ctx) { if (tuning != null) tuning.IncreaseLaunchRpm(); }
+    private void OnTuneDownPerformed(InputAction.CallbackContext ctx) { if (tuning != null) tuning.DecreaseLaunchRpm(); }
 
     /// <summary>Builds the frozen Driving map in code: Space / Right Trigger to accelerate, E / Right Bumper to shift up, R / Y-Triangle to restart.</summary>
     private static InputActionAsset BuildFallbackMap()
@@ -95,6 +107,14 @@ public class DragRacingInput : MonoBehaviour
         var restart = map.AddAction("Restart", InputActionType.Button);
         restart.AddBinding("<Keyboard>/r");
         restart.AddBinding("<Gamepad>/buttonNorth");
+
+        var tuneUp = map.AddAction("TuneUp", InputActionType.Button);
+        tuneUp.AddBinding("<Keyboard>/upArrow");
+        tuneUp.AddBinding("<Gamepad>/dpad/up");
+
+        var tuneDown = map.AddAction("TuneDown", InputActionType.Button);
+        tuneDown.AddBinding("<Keyboard>/downArrow");
+        tuneDown.AddBinding("<Gamepad>/dpad/down");
 
         return asset;
     }

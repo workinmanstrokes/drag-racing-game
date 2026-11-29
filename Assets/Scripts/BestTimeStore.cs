@@ -76,7 +76,7 @@ public class BestTimeStore : MonoBehaviour
         : "Best: --.--";
 
     public string StreakText => WinStreak > 0
-        ? $"Win streak: {WinStreak} — beat the {WinStreak + 1} in a row"
+        ? $"Win streak: {WinStreak} — {WinStreak + 1} in a row is next"
         : "Win streak: 0";
 
     public string RecordsText

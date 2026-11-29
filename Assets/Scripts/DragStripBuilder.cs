@@ -21,6 +21,9 @@ public class DragStripBuilder : MonoBehaviour
     private Material[] _treeAmberMaterials;
     private Material _treeGreenMaterial;
 
+    private Transform _camera;
+    private bool _sunCreated = false;
+
     private void Awake()
     {
         if (raceManager == null) raceManager = GetComponent<RaceManager>();
@@ -41,6 +44,7 @@ public class DragStripBuilder : MonoBehaviour
         if (raceManager.finishLine == null) raceManager.finishLine = Marker("FinishLine", new Vector3(start.x, 0f, start.z + length), new Color(1f, 0.55f, 0.1f));
 
         BuildChristmasTree(start);
+        BuildCameraAndLight();
     }
 
     private void Update()
@@ -50,8 +54,7 @@ public class DragStripBuilder : MonoBehaviour
         var state = raceManager.state;
         for (int i = 0; i < _treeAmberMaterials.Length; i++)
         {
-            bool lit = (state == RaceManager.RaceState.Tree || state == RaceManager.RaceState.Running)
-                       && raceManager.treeLightsLit > i;
+            bool lit = state == RaceManager.RaceState.Tree && raceManager.treeLightsLit > i;
             SetLight(_treeAmberMaterials[i], lit ? new Color(1f, 0.75f, 0f) : Color.gray);
         }
 
@@ -59,6 +62,49 @@ public class DragStripBuilder : MonoBehaviour
         if (state == RaceManager.RaceState.Running) green = Color.green;
         else if (state == RaceManager.RaceState.FalseStart) green = Color.red;
         SetLight(_treeGreenMaterial, green);
+    }
+
+    private void LateUpdate()
+    {
+        if (_camera != null && car != null)
+        {
+            _camera.position = car.transform.position + new Vector3(0f, 5.5f, -11f);
+            _camera.LookAt(car.transform.position + new Vector3(0f, 1.5f, 12f));
+        }
+    }
+
+    private void BuildCameraAndLight()
+    {
+        Camera existingCamera = FindObjectOfType<Camera>();
+
+        if (existingCamera != null)
+        {
+            _camera = existingCamera.transform;
+            if (existingCamera.GetComponent<AudioListener>() == null)
+                existingCamera.gameObject.AddComponent<AudioListener>();
+        }
+        else
+        {
+            GameObject cameraObj = new GameObject("ChaseCamera");
+            Camera cam = cameraObj.AddComponent<Camera>();
+            cam.fieldOfView = 60f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 1200f;
+            cameraObj.tag = "MainCamera";
+            cameraObj.AddComponent<AudioListener>();
+
+            _camera = cameraObj.transform;
+        }
+
+        if (!_sunCreated)
+        {
+            GameObject sunObj = new GameObject("Sun");
+            Light light = sunObj.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.0f;
+            sunObj.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            _sunCreated = true;
+        }
     }
 
     private void BuildChristmasTree(Vector3 start)
