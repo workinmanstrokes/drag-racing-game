@@ -4,6 +4,17 @@ using UnityEngine;
 /// Single drag car: hold-to-accelerate, manual shift-up, RPM and speed.
 /// The car only moves forward along the strip (+Z). Launch RPM comes from
 /// TuningSetup and sets the RPM the car leaves the line with.
+///
+/// Driving feel (tuned 2026-12-03):
+/// - Torque curve: force is roughly flat across the rev range (peak near
+///   5200 RPM) instead of growing with speed inside a gear, so the car
+///   pulls hardest off the line and tapers toward redline.
+/// - Launch quality: too little launch RPM bogs (engine lugs), too much
+///   spins the tires; 3500-4500 RPM hooks clean. Applied during the 0.8 s
+///   clutch-slip window after the green, while the revs hold near the
+///   launch RPM instead of snapping to the road-speed value.
+/// - Shift delay: a 0.18 s power cut on every shift, so shifting is a
+///   timing moment — shifting at redline still wins, shifting early loses.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class CarController : MonoBehaviour
@@ -12,7 +23,7 @@ public class CarController : MonoBehaviour
     public float maxRpm = 8000f;
     public float redlineRpm = 7500f;
     public float idleRpm = 1200f;
-    
+
     [Header("Gears")]
     public int gearCount = 5;
     public float[] gearRatios = { 3.4f, 2.3f, 1.7f, 1.3f, 1.0f };
@@ -28,6 +39,9 @@ public class CarController : MonoBehaviour
 
     private Rigidbody _rb;
     private float _launchRpm;
+    private float _launchQuality = 1f;
+    private float _slipTimer;
+    private float _shiftTimer;
 
     private void Awake()
     {
@@ -46,6 +60,18 @@ public class CarController : MonoBehaviour
         rpm = _launchRpm;
         gear = 1;
         canDrive = true;
+
+        // Launch quality: bog below 3500, clean hook 3500-4500,
+        // wheelspin above 4500. Sweet spot is the middle, not the max.
+        if (_launchRpm <= 3500f)
+            _launchQuality = Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(1500f, 3500f, _launchRpm));
+        else if (_launchRpm >= 4500f)
+            _launchQuality = Mathf.Lerp(1f, 0.55f, Mathf.InverseLerp(4500f, 7500f, _launchRpm));
+        else
+            _launchQuality = 1f;
+
+        _slipTimer = 0.8f;
+        _shiftTimer = 0f;
     }
 
     public void ResetCar(Vector3 startPosition)
@@ -59,6 +85,8 @@ public class CarController : MonoBehaviour
         speedKmh = 0f;
         canDrive = false;
         accelerating = false;
+        _slipTimer = 0f;
+        _shiftTimer = 0f;
     }
 
     /// <summary>Called every frame with the held accelerate input (0 or 1).</summary>
@@ -71,6 +99,18 @@ public class CarController : MonoBehaviour
     {
         if (!canDrive || gear >= gearCount) return;
         gear++;
+        _shiftTimer = 0.18f;
+    }
+
+    /// <summary>Engine torque factor by RPM: peak near 5200, falls off toward redline.</summary>
+    private float TorqueFactor(float rpm)
+    {
+        if (rpm <= 1200f) return 0.82f;
+        if (rpm <= 3000f) return Mathf.Lerp(0.82f, 0.93f, Mathf.InverseLerp(1200f, 3000f, rpm));
+        if (rpm <= 5200f) return Mathf.Lerp(0.93f, 1.00f, Mathf.InverseLerp(3000f, 5200f, rpm));
+        if (rpm <= 6500f) return Mathf.Lerp(1.00f, 0.96f, Mathf.InverseLerp(5200f, 6500f, rpm));
+        if (rpm <= 7500f) return Mathf.Lerp(0.96f, 0.88f, Mathf.InverseLerp(6500f, 7500f, rpm));
+        return 0.88f;
     }
 
     private float TopSpeedForGear(int g)
@@ -84,15 +124,25 @@ public class CarController : MonoBehaviour
 
         // RPM follows road speed in the current gear (like a real car):
         // computed every physics step, accelerating or coasting, so the
-        // HUD rpm always matches the speed. Launch revs slew down to the
-        // derived value as the car moves off (clutch bite).
+        // HUD rpm always matches the speed. During the clutch-slip window
+        // after launch the revs hold near the launch RPM instead — the
+        // clutch is still biting — so they slew down slowly.
         float derivedRpm = Mathf.Clamp((speedKmh / 3.6f) / TopSpeedForGear(gear) * redlineRpm, idleRpm, maxRpm);
-        if (rpm < derivedRpm) rpm = Mathf.Min(derivedRpm, rpm + 8000f * Time.fixedDeltaTime);
-        else rpm = Mathf.Max(derivedRpm, rpm - 8000f * Time.fixedDeltaTime);
+        bool slipping = _slipTimer > 0f;
+        if (slipping) _slipTimer -= Time.fixedDeltaTime;
+        float slewRate = slipping ? 2000f : 8000f;
+        if (rpm < derivedRpm) rpm = Mathf.Min(derivedRpm, rpm + slewRate * Time.fixedDeltaTime);
+        else rpm = Mathf.Max(derivedRpm, rpm - slewRate * Time.fixedDeltaTime);
 
-        if (accelerating)
+        // Shift cut: no power while the gearbox is between gears.
+        if (_shiftTimer > 0f)
         {
-            float engineForce = (rpm / maxRpm) * gearRatios[gear - 1] * finalDrive * 1400f;
+            _shiftTimer -= Time.fixedDeltaTime;
+        }
+        else if (accelerating)
+        {
+            float engineForce = TorqueFactor(rpm) * gearRatios[gear - 1] * finalDrive * 800f;
+            if (slipping) engineForce *= _launchQuality;
             _rb.AddForce(transform.forward * engineForce, ForceMode.Force);
         }
         else

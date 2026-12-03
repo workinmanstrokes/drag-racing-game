@@ -75,6 +75,9 @@ public class DragRacingHud : MonoBehaviour
 
         string reaction = raceManager.reactionTime > 0f ? raceManager.reactionTime.ToString("0.000") + "s" : "--.---";
         hudText.text = $"RPM {car.rpm:0}   Gear {car.gear}   {car.speedKmh:0} km/h\nTime {raceManager.elapsedTime:0.000}s   Reaction {reaction}";
+        // Shift cue: the revs are at the redline, so the next gear is due.
+        if (raceManager.state == RaceManager.RaceState.Running && car.rpm >= 7000f)
+            hudText.text += "\nSHIFT!";
 
         statusText.text = $"Target {raceManager.targetTimeSeconds:0.000}s — beat it to win\nHold SPACE to accelerate — E to shift — R to restart — UP/DOWN tunes launch RPM";
         if (tuning != null) tuningText.text = tuning.Describe();

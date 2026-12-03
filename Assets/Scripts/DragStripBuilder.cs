@@ -22,6 +22,7 @@ public class DragStripBuilder : MonoBehaviour
     private Material _treeGreenMaterial;
 
     private Transform _camera;
+    private Camera _cam;
     private bool _sunCreated = false;
 
     private void Awake()
@@ -70,6 +71,13 @@ public class DragStripBuilder : MonoBehaviour
         {
             _camera.position = car.transform.position + new Vector3(0f, 5.5f, -11f);
             _camera.LookAt(car.transform.position + new Vector3(0f, 1.5f, 12f));
+            // FOV kick with speed: 60 at standstill, 70 at top speed.
+            if (_cam != null)
+            {
+                float speedFactor = Mathf.Clamp01(car.speedKmh / 246f);
+                float targetFov = 60f + speedFactor * 10f;
+                _cam.fieldOfView = Mathf.Lerp(_cam.fieldOfView, targetFov, 5f * Time.deltaTime);
+            }
         }
     }
 
@@ -80,6 +88,7 @@ public class DragStripBuilder : MonoBehaviour
         if (existingCamera != null)
         {
             _camera = existingCamera.transform;
+            _cam = existingCamera;
             if (existingCamera.GetComponent<AudioListener>() == null)
                 existingCamera.gameObject.AddComponent<AudioListener>();
         }
@@ -87,6 +96,7 @@ public class DragStripBuilder : MonoBehaviour
         {
             GameObject cameraObj = new GameObject("ChaseCamera");
             Camera cam = cameraObj.AddComponent<Camera>();
+            _cam = cam;
             cam.fieldOfView = 60f;
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 1200f;

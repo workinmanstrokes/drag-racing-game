@@ -34,6 +34,7 @@ public class RaceManager : MonoBehaviour
     public int treeLightsLit;
 
     private float _treeTimer;
+    private float _stageDelay;
     private float _greenTime;
     private float _launchInputTime;
     private int _lastTreeLightsLit;
@@ -83,6 +84,7 @@ public class RaceManager : MonoBehaviour
         treeLightsLit = 0;
         _lastTreeLightsLit = 0;
         _treeTimer = 0f;
+        _stageDelay = Random.Range(0.4f, 1.2f);
         _launchInputTime = 0f;
         state = RaceState.Staging;
     }
@@ -120,9 +122,14 @@ public class RaceManager : MonoBehaviour
         switch (state)
         {
             case RaceState.Staging:
-                // Tree starts as soon as the car is staged.
-                state = RaceState.Tree;
-                _treeTimer = 0f;
+                // Brief random hold before the tree starts, so the lights
+                // are not perfectly predictable and reaction time is a skill.
+                _treeTimer += Time.deltaTime;
+                if (_treeTimer >= _stageDelay)
+                {
+                    state = RaceState.Tree;
+                    _treeTimer = 0f;
+                }
                 break;
 
             case RaceState.Tree:

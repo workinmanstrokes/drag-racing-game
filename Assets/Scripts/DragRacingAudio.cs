@@ -18,6 +18,11 @@ public class DragRacingAudio : MonoBehaviour
     private AudioSource _beeps;
     private AudioSource _engine;
     private CarController _car;
+    
+    /// <summary>Reference to the main race controller.</summary>
+    public RaceManager raceManager;
+    /// <summary>Reference to the tuning configuration.</summary>
+    public TuningSetup tuning;
 
     private void Awake()
     {
@@ -32,6 +37,10 @@ public class DragRacingAudio : MonoBehaviour
         // 90 Hz over 0.5 s is exactly 45 cycles, so the loop has no click
         // at the seam. No edge fade on the loop clip, or it would pulse.
         _engine.clip = MakeTone(90f, 0.5f, 0.6f, fadeEdges: false);
+
+        // Resolve managers same way as _car
+        raceManager = GetComponent<RaceManager>();
+        tuning = GetComponent<TuningSetup>();
     }
 
     /// <summary>One beep per amber tree light.</summary>
@@ -54,6 +63,31 @@ public class DragRacingAudio : MonoBehaviour
 
     private void Update()
     {
+        // STAGING REVS: If managers and car exist and we are in staging/tree phase,
+        // play quietly at launch RPM and exit early so running logic doesn't override.
+        if (raceManager != null && tuning != null && _car != null)
+        {
+            var state = raceManager.state;
+            bool isStagingOrTree = state == RaceManager.RaceState.Staging || state == RaceManager.RaceState.Tree;
+
+            if (isStagingOrTree)
+            {
+                float tunedLaunchRpmRatio = tuning.LaunchRpm / _car.maxRpm;
+                
+                // Play quietly at the tuned launch RPM ratio
+                _engine.volume = engineVolume * 0.5f;
+                _engine.pitch = 0.6f + (tunedLaunchRpmRatio * 1.6f);
+
+                if (!_engine.isPlaying)
+                {
+                    _engine.Play();
+                }
+
+                return; // Stop here; no running logic applies yet.
+            }
+        }
+
+        // EXISTING RUNNING LOGIC: Only runs if not in staging branch above.
         if (_engine == null || _car == null) return;
         bool running = _car.canDrive && _car.accelerating;
         if (running && !_engine.isPlaying) _engine.Play();
