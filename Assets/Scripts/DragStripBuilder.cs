@@ -38,7 +38,7 @@ public class DragStripBuilder : MonoBehaviour
         // Ground, then the asphalt strip, then a centre line.
         Box("Ground", new Vector3(220f, 0.1f, length + 120f), new Vector3(start.x, -0.06f, midZ), new Color(0.23f, 0.32f, 0.20f));
         Box("Strip", new Vector3(10f, 0.1f, length), new Vector3(start.x, 0f, midZ), new Color(0.13f, 0.13f, 0.14f));
-        Box("CentreLine", new Vector3(0.15f, 0.02f, length), new Vector3(start.x, 0.06f, midZ), Color.white);
+        RemoveCollider(Box("CentreLine", new Vector3(0.15f, 0.02f, length), new Vector3(start.x, 0.06f, midZ), Color.white));
 
         BuildCarBody();
         if (raceManager.startLine == null) raceManager.startLine = Marker("StartLine", new Vector3(start.x, 0f, start.z), Color.white);
@@ -122,7 +122,7 @@ public class DragStripBuilder : MonoBehaviour
         // Pole beside the start line, off the strip so the car never hits it.
         float x = start.x + 7f;
         float z = start.z;
-        Box("ChristmasTreePole", new Vector3(0.25f, 3.4f, 0.25f), new Vector3(x, 1.7f, z), new Color(0.2f, 0.2f, 0.2f));
+        RemoveCollider(Box("ChristmasTreePole", new Vector3(0.25f, 3.4f, 0.25f), new Vector3(x, 1.7f, z), new Color(0.2f, 0.2f, 0.2f)));
 
         _treeAmberMaterials = new Material[3];
         for (int i = 0; i < 3; i++)
@@ -131,6 +131,7 @@ public class DragStripBuilder : MonoBehaviour
             light.name = $"TreeLight{i + 1} (amber)";
             light.transform.position = new Vector3(x, 3f - i * 0.7f, z + 0.2f);
             light.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
+            RemoveCollider(light);
             _treeAmberMaterials[i] = light.GetComponent<Renderer>().material;
             SetLight(_treeAmberMaterials[i], Color.gray);
         }
@@ -139,6 +140,7 @@ public class DragStripBuilder : MonoBehaviour
         green.name = "TreeLightGreen";
         green.transform.position = new Vector3(x, 0.8f, z + 0.2f);
         green.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+        RemoveCollider(green);
         _treeGreenMaterial = green.GetComponent<Renderer>().material;
         SetLight(_treeGreenMaterial, Color.gray);
     }
@@ -178,8 +180,15 @@ public class DragStripBuilder : MonoBehaviour
         line.name = name;
         line.transform.position = new Vector3(position.x, 0.06f, position.z);
         line.transform.localScale = new Vector3(10f, 0.02f, 0.5f);
+        RemoveCollider(line);
         line.GetComponent<Renderer>().material.color = color;
         return line.transform;
+    }
+
+    private static void RemoveCollider(GameObject go)
+    {
+        var collider = go.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
     }
 
     private static GameObject Box(string name, Vector3 scale, Vector3 position, Color color)
